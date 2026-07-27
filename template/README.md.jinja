@@ -1,0 +1,26 @@
+# {{ project_name }}
+
+{{ description }}
+
+## Requirements
+- [uv](https://docs.astral.sh/uv/)
+- [just](https://github.com/casey/just) (optional; convenience task runner)
+
+## Setup
+
+    uv sync
+
+## Checks
+
+    just check
+
+Without just:
+
+    uv run ruff check .
+    uv run ruff format --check .
+    uv run pyright
+    uv run pytest
+
+## License
+
+{{ license }}

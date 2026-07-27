@@ -1,0 +1,13 @@
+from {{ package_name }} import is_even
+
+
+def test_even() -> None:
+    assert is_even(4) is True
+
+
+def test_odd() -> None:
+    assert is_even(3) is False
+
+
+def test_zero() -> None:
+    assert is_even(0) is True

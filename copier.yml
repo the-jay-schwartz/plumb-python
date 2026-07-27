@@ -1,0 +1,78 @@
+# Copier template: modern Python project (uv, ruff, pyright, pytest).
+#
+#   Generate:  copier copy gh:<owner>/python-template my-project
+#   Update:    copier update      (run inside a generated project)
+#
+# Nothing personal (comment-style hooks, global git config) lives in here.
+# This is the shareable floor only.
+
+_subdirectory: template
+_min_copier_version: "9.0.0"
+
+project_name:
+  type: str
+  help: Human-readable project name
+
+project_slug:
+  type: str
+  help: Repo / directory name (hyphens)
+  default: "{{ project_name | lower | replace(' ', '-') | replace('_', '-') }}"
+
+package_name:
+  type: str
+  help: Importable Python package name (underscores)
+  default: "{{ project_name | lower | replace(' ', '_') | replace('-', '_') }}"
+
+description:
+  type: str
+  help: One-line description
+  default: ""
+
+author_name:
+  type: str
+  default: "Jay Schwartz"
+
+author_email:
+  type: str
+  default: "jay.schwartz13@gmail.com"
+
+github_username:
+  type: str
+  help: GitHub owner for URLs and CI
+  default: "the-jay-schwartz"
+
+python_version:
+  type: str
+  help: Minimum Python version
+  default: "3.12"
+  choices:
+    - "3.11"
+    - "3.12"
+    - "3.13"
+
+year:
+  type: str
+  help: Copyright year for the license
+  default: "2026"
+
+license:
+  type: str
+  default: "MIT"
+  choices:
+    - MIT
+    - none
+
+min_coverage:
+  type: int
+  help: Minimum test coverage percent (CI fails below this)
+  default: 80
+
+_message_after_copy: |
+  Project generated. Next:
+
+    cd {{ project_slug }}
+    uv sync
+    just check          # run the full floor locally
+
+  Contributors who want commit-time hooks: lefthook install
+  (You don't need to; CI runs the floor on every push.)

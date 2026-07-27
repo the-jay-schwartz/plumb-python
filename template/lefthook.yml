@@ -1,0 +1,15 @@
+# Shared project hooks (the floor). OPTIONAL: run `lefthook install` to enable
+# these on commit. CI runs the same checks on every push regardless, so
+# installing is a convenience, not a requirement.
+#
+# Nothing personal lives here. Fast checks only; slow ones stay in CI.
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: ruff-lint
+      glob: "*.py"
+      run: uv run ruff check {staged_files}
+    - name: ruff-format
+      glob: "*.py"
+      run: uv run ruff format --check {staged_files}

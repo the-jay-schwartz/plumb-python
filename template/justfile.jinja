@@ -1,0 +1,42 @@
+# Task runner. `just` with no args lists recipes.
+
+default:
+    @just --list
+
+# Install dependencies
+setup:
+    uv sync
+
+# Full floor: lint, types, tests with coverage gate. Run before pushing.
+check: lint types test
+
+# Lint + format check
+lint:
+    uv run ruff check .
+    uv run ruff format --check .
+
+# Auto-fix lint + formatting
+fix:
+    uv run ruff check --fix .
+    uv run ruff format .
+
+# Type-check
+types:
+    uv run pyright
+
+# Tests with coverage gate ({{ min_coverage }}%)
+test:
+    uv run pytest
+
+# Known-CVE scan of dependencies (network; not part of fast `check`)
+audit:
+    uv run pip-audit
+
+
+# Mutation testing: are the tests strong enough to catch injected bugs?
+# (slower than the floor; run on core modules, not every push)
+mutate:
+    rm -f .cosmic-ray-session.sqlite
+    uv run cosmic-ray init cosmic-ray.toml .cosmic-ray-session.sqlite
+    uv run cosmic-ray exec cosmic-ray.toml .cosmic-ray-session.sqlite
+    uv run cr-report .cosmic-ray-session.sqlite

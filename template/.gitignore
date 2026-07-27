@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage/
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Local hook override (personal, per-machine)
+lefthook-local.yml
+
+# Env
+.env
+.env.*
+
+# Mutation testing session
+.cosmic-ray-session.sqlite

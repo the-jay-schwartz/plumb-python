@@ -1,0 +1,11 @@
+# Mutation testing config. Run with `just mutate`.
+# Runs the test suite (coverage gate disabled) against each mutant; a mutant
+# that survives means a code change your tests did not notice.
+[cosmic-ray]
+module-path = "src/{{ package_name }}"
+timeout = 30.0
+test-command = "python -m pytest -x -q --no-cov"
+excluded-modules = []
+
+[cosmic-ray.distributor]
+name = "local"

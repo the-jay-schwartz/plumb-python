@@ -1,0 +1,22 @@
+# Agent guide: {{ project_name }}
+
+Single source of truth for humans and coding agents. Keep it short; link out for detail.
+
+## Stack
+- Python >= {{ python_version }}, managed with uv.
+- ruff (lint + format, includes the `S` security rules), pyright (types), pytest (tests).
+
+## Commands
+- `just setup` installs dependencies (`uv sync`).
+- `just check` runs the full floor: lint, types, and tests with a {{ min_coverage }}% coverage gate. Run it before pushing.
+- `just fix` auto-fixes lint and formatting.
+- `just audit` scans dependencies for known CVEs (also runs in CI).
+- `just mutate` runs mutation testing (cosmic-ray) to check the tests catch real bugs.
+
+## Conventions
+- Test-first. Add or update a test before changing behavior.
+- Keep public functions typed; pyright runs in CI and blocks merges.
+- Source lives in `src/{{ package_name }}/`; tests mirror it under `tests/`.
+
+## Definition of done
+- `just check` passes locally and CI is green on the PR. CI is the gate, not a local run.

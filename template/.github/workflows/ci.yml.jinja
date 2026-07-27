@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  floor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4          # floating major tag: security backports land automatically
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "{{ python_version }}"
+      - run: uv sync --locked              # fail if the lockfile is stale (lockfile integrity)
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pyright
+      - run: uv run pytest
+      - name: Audit dependencies for known CVEs
+        run: uv run pip-audit
+      - name: Check for hallucinated packages
+        run: uvx slopcheck .
