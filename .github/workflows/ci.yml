@@ -1,0 +1,122 @@
+# The template's OWN CI (the template repo has none otherwise). Renders the
+# template with copier and runs the generated project's floor, so the template
+# can't silently ship a broken guardrail. This is separate from the release
+# pipeline, which only runs inside generated projects.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-and-floor:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+        license: ["MIT"]
+        include:
+          - python-version: "3.12"
+            license: "none" # guards the license=none rendering fix
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: extractions/setup-just@v3
+      - name: Render template (py ${{ matrix.python-version }}, license ${{ matrix.license }})
+        run: |
+          # Render from a non-git copy of the working tree (avoids copier's VCS
+          # ref resolution and any shallow-clone edge cases).
+          mkdir -p "$RUNNER_TEMP/src"
+          cp copier.yml "$RUNNER_TEMP/src/"
+          cp -r template "$RUNNER_TEMP/src/template"
+          uvx copier copy --defaults \
+            --data project_name='CI Smoke' \
+            --data github_username=ci \
+            --data author_name='CI' \
+            --data author_email='ci@example.com' \
+            --data python_version=${{ matrix.python-version }} \
+            --data license=${{ matrix.license }} \
+            "$RUNNER_TEMP/src" "$RUNNER_TEMP/render"
+      - name: Initialize git in the render (hotspots churn needs git log)
+        working-directory: ${{ runner.temp }}/render
+        run: |
+          git init -q -b main
+          git config user.email ci@example.com
+          git config user.name ci
+          git add -A
+          git commit -q -m 'chore: initial render'
+      - name: uv sync
+        working-directory: ${{ runner.temp }}/render
+        run: uv sync
+      - name: Seed vulture allowlist
+        working-directory: ${{ runner.temp }}/render
+        run: just init-whitelist
+      - name: Floor - check
+        working-directory: ${{ runner.temp }}/render
+        run: just check
+      - name: Floor - audit
+        working-directory: ${{ runner.temp }}/render
+        run: just audit
+      - name: Floor - slop
+        working-directory: ${{ runner.temp }}/render
+        run: just slop
+      - name: Floor - insights
+        working-directory: ${{ runner.temp }}/render
+        run: just insights
+      - name: Assert license=none rendering
+        if: matrix.license == 'none'
+        working-directory: ${{ runner.temp }}/render
+        run: |
+          grep -qF 'All rights reserved.' README.md
+          ! grep -qxF 'none' README.md
+          ! grep -q '^license = ' pyproject.toml
+
+  guardrails-bite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: extractions/setup-just@v3
+      - name: Render template
+        run: |
+          mkdir -p "$RUNNER_TEMP/src"
+          cp copier.yml "$RUNNER_TEMP/src/"
+          cp -r template "$RUNNER_TEMP/src/template"
+          uvx copier copy --defaults \
+            --data project_name='CI Smoke' \
+            --data github_username=ci \
+            --data author_name='CI' \
+            --data author_email='ci@example.com' \
+            --data python_version='3.12' \
+            --data license=MIT \
+            "$RUNNER_TEMP/src" "$RUNNER_TEMP/render"
+      - name: Initialize git + sync
+        working-directory: ${{ runner.temp }}/render
+        run: |
+          git init -q -b main
+          git config user.email ci@example.com
+          git config user.name ci
+          git add -A
+          git commit -q -m 'chore: initial render'
+          uv sync
+      - name: Assert every guardrail bites on a real violation
+        run: sh .github/scripts/assert-guardrails-bite.sh "$RUNNER_TEMP/render"
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for a complete secret scan
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # required for PR scans
