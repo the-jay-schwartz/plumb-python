@@ -1,6 +1,6 @@
 # Copier template: modern Python project (uv, ruff, pyright, pytest).
 #
-#   Generate:  copier copy gh:<owner>/python-template my-project
+#   Generate:  copier copy gh:the-jay-schwartz/plumb-python my-project
 #   Update:    copier update      (run inside a generated project)
 #
 # Nothing personal (comment-style hooks, global git config) lives in here.
@@ -30,16 +30,30 @@ description:
 
 author_name:
   type: str
-  default: "Jay Schwartz"
+  help: Your name, for the pyproject.toml authors field
+  default: ""
+  validator: >-
+    {% if not author_name %}
+    Required — pyproject.toml authors must have a name.
+    {% endif %}
 
 author_email:
   type: str
-  default: "jay.schwartz13@gmail.com"
+  help: Your email, for the pyproject.toml authors field
+  default: ""
+  validator: >-
+    {% if not author_email %}
+    Required — pyproject.toml authors must have an email.
+    {% endif %}
 
 github_username:
   type: str
   help: GitHub owner for URLs and CI
-  default: "the-jay-schwartz"
+  default: ""
+  validator: >-
+    {% if not github_username %}
+    Required — used to build the repository URL. A blank value breaks it.
+    {% endif %}
 
 python_version:
   type: str
