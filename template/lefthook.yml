@@ -1,6 +1,8 @@
 # Shared project hooks (the floor). OPTIONAL: run `lefthook install` to enable
-# these on commit. CI runs the same checks on every push regardless, so
-# installing is a convenience, not a requirement.
+# these on commit. CI runs the equivalent checks on every push regardless, so
+# installing is a convenience, not a requirement — except commit-msg, which
+# only exists as a local hook (there's no git commit event to intercept in
+# CI; the PR-title lint workflow is what covers that case there).
 #
 # Nothing personal lives here. Fast checks only; slow ones stay in CI.
 
@@ -15,3 +17,8 @@ pre-commit:
       run: uv run ruff format --check {staged_files}
     - name: gitleaks
       run: if command -v gitleaks >/dev/null; then gitleaks git --staged -v; fi
+
+commit-msg:
+  jobs:
+    - name: conventional-commits
+      run: python3 scripts/check_commit_msg.py {1}

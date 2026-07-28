@@ -36,6 +36,12 @@ Prefer named types (`TypedDict`, a type alias) over deeply nested generics.
 `just type-complexity` enforces a nesting-depth and length ceiling — if you
 hit it, extract a named type instead of quieting the check.
 
+## Commit messages
+Follow Conventional Commits — see `.claude/skills/conventional-commits/`.
+Release Please parses these to decide the next version; a malformed message
+either triggers the wrong release or none at all. A `commit-msg` hook
+validates this locally, and CI lints the PR title on every pull request.
+
 ## Conventions
 - Test-first. Add or update a test before changing behavior.
 - Keep public functions typed; pyright runs in CI and blocks merges.

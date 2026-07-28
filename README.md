@@ -67,6 +67,7 @@ just check
 
 - **GitHub Actions CI** with hardened defaults and a locked lockfile
 - **Release Please** with OIDC trusted publishing to PyPI, so no long-lived tokens are stored anywhere
+- **Conventional Commits, enforced**: a `commit-msg` hook and a PR-title CI lint (plus a `conventional-commits` skill for agents) keep messages in the format Release Please needs to choose the right version bump
 - **Dependabot** for weekly dependency and Actions updates
 
 **Agent support**
