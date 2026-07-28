@@ -92,8 +92,6 @@ Most of the floor above (Ruff, pytest, pip-audit, hardened CI, Dependabot) is ta
 | Agent instructions | `AGENTS.md` + `CLAUDE.md` | `AGENTS.md` only, if any |
 | Real-time enforcement on AI edits | `PostToolUse` hook | Absent |
 
-Every row here is a genuine difference, not parity dressed up as one. The floor items above aren't in this table because listing what's the same wouldn't be an honest comparison.
-
 ## Keeping projects up to date
 
 Generated projects stay linked to this template. When the template improves, pull the changes forward from inside a project:
