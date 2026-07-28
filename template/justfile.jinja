@@ -46,6 +46,20 @@ test:
 audit:
     uv run pip-audit
 
+# Hallucinated / non-existent package check (network; not part of fast `check`).
+# Pass only when clean OR when there's nothing to scan yet (fresh project, no
+# dependency files) — every other non-zero exit, including a real hallucinated
+# package, still fails. Don't blanket-swallow errors.
+slop:
+    #!/usr/bin/env sh
+    out=$(uvx slopcheck scan . 2>&1); status=$?
+    printf '%s\n' "$out"
+    [ "$status" -eq 0 ] && exit 0
+    # exit 1 AND this message == nothing to scan yet (benign on a fresh project).
+    # A real hallucinated package is exit 2; any other failure still fails.
+    [ "$status" -eq 1 ] && printf '%s' "$out" | grep -q 'No dependency files found' && exit 0
+    exit "$status"
+
 # Mutation testing: are the tests strong enough to catch injected bugs?
 # (slower than the floor; run on core modules, not every push)
 mutate:

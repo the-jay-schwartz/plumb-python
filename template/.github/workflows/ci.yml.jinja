@@ -14,15 +14,14 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "{{ python_version }}"
+      - uses: extractions/setup-just@v3
       - run: uv sync --locked              # fail if the lockfile is stale (lockfile integrity)
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run pyright
-      - run: uv run pytest
+      - name: Fast floor (lint, types, complexity, tests)
+        run: just check
       - name: Audit dependencies for known CVEs
-        run: uv run pip-audit
+        run: just audit
       - name: Check for hallucinated packages
-        run: uvx slopcheck .
+        run: just slop
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2
 
