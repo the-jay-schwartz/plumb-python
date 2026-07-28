@@ -11,5 +11,20 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "ask": [
+      "Edit(/.github/workflows/**)",
+      "Edit(/.github/dependabot.yml)",
+      "Edit(/lefthook.yml)",
+      "Edit(/justfile)",
+      "Edit(/scripts/check_*.py)",
+      "Edit(/.gitleaks.toml)",
+      "Edit(/vulture_whitelist.py)",
+      "Edit(/AGENTS.md)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/skills/**)"
+    ]
   }
 }
