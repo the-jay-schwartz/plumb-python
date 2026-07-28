@@ -2,6 +2,9 @@
 name = "{{ project_slug }}"
 version = "0.1.0"
 description = "{{ description }}"
+{% if license != 'none' -%}
+license = "{{ license }}"
+{% endif -%}
 authors = [{ name = "{{ author_name }}", email = "{{ author_email }}" }]
 readme = "README.md"
 requires-python = ">={{ python_version }}"
