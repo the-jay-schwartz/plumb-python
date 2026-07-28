@@ -4,22 +4,43 @@
 
 ## Requirements
 - [uv](https://docs.astral.sh/uv/)
-- [just](https://github.com/casey/just) (optional; convenience task runner)
+- [just](https://github.com/casey/just) — task runner used for every command below
+- [gitleaks](https://github.com/gitleaks/gitleaks) — optional locally; CI always scans regardless
 
 ## Setup
 
     uv sync
+    just init-whitelist   # one-time: seed the dead-code allowlist
 
 ## Checks
 
+`just check` runs the fast floor before every push: lint, types, complexity,
+type-annotation complexity, and tests with a coverage gate.
+
     just check
+
+Other useful commands:
+
+    just fix         # auto-fix lint + formatting
+    just audit       # known-CVE scan of dependencies
+    just slop        # check for hallucinated / non-existent packages
+    just mutate      # mutation testing — do the tests actually catch bugs?
+    just insights    # periodic, non-blocking: hotspots, dead code, dependency hygiene
 
 Without just:
 
     uv run ruff check .
     uv run ruff format --check .
     uv run pyright
+    uv run xenon --max-absolute {{ radon_max_absolute }} --max-average {{ radon_max_average }} src
+    uv run python scripts/check_type_complexity.py
     uv run pytest
+
+## Agent conventions
+
+See [AGENTS.md](./AGENTS.md) for the rules coding agents (and contributors) follow
+in this repo, including how `HOTSPOTS.md` is used to apply extra scrutiny to
+high-risk files.
 
 ## License
 
