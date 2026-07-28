@@ -18,6 +18,10 @@ dev = [
     "pyright>=1.1.380",
     "pip-audit>=2.7",
     "cosmic-ray>=8.4",
+    "xenon>=0.9",
+    "radon>=6",  # imported directly by scripts/hotspots.py
+    "vulture>=2.11",
+    "deptry>=0.20",
 ]
 
 [build-system]
@@ -30,12 +34,15 @@ packages = ["src/{{ package_name }}"]
 [tool.ruff]
 target-version = "py{{ python_version | replace('.', '') }}"
 src = ["src", "tests"]
+# vulture's allowlist is bare names by design (invalid as normal Python: B018/F821).
+extend-exclude = ["vulture_whitelist.py"]
 
 [tool.ruff.lint]
 extend-select = ["S"]  # flake8-bandit security rules
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]  # assert is expected in tests
+"scripts/**" = ["S603", "S607"]  # trusted dev tooling; shells out to git/uv by name
 
 [tool.pyright]
 include = ["src", "tests"]
@@ -47,3 +54,14 @@ venv = ".venv"
 [tool.pytest.ini_options]
 addopts = "--cov={{ package_name }} --cov-report=term-missing --cov-fail-under={{ min_coverage }}"
 testpaths = ["tests"]
+
+[tool.deptry]
+# extend_exclude adds to deptry's defaults (.venv, .git, __pycache__, ...);
+# plain `exclude` would REPLACE them and make deptry scan the virtualenv.
+extend_exclude = ["tests"]
+
+[tool.deptry.per_rule_ignores]
+# Dev tools invoked via CLI, not imported — deptry would otherwise flag these as unused.
+DEP002 = ["pytest", "pytest-cov", "ruff", "pyright", "pip-audit", "cosmic-ray", "xenon", "vulture", "deptry"]
+# radon is dev-only but imported by scripts/hotspots.py (dev tooling, not shipped in src/).
+DEP004 = ["radon"]

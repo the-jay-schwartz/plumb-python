@@ -2,6 +2,9 @@ name: CI
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "0 6 * * 1"   # weekly, Monday 6am UTC — drives the insights job below
+  workflow_dispatch:
 
 jobs:
   floor:
@@ -20,3 +23,25 @@ jobs:
         run: uv run pip-audit
       - name: Check for hallucinated packages
         run: uvx slopcheck .
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+
+  insights:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history needed for hotspot churn analysis
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "{{ python_version }}"
+      - uses: extractions/setup-just@v3
+      - run: uv sync --locked
+      - run: just insights
+      - if: always()   # upload the report even if a sub-check fails the job
+        uses: actions/upload-artifact@v4
+        with:
+          name: insights
+          path: |
+            HOTSPOTS.md

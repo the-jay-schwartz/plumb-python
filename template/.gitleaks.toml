@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+# Add project-specific allowlist entries below as false positives surface.
+# Document why each one is safe. Example:
+#
+# [[rules]]
+# id = "example-fixture-key"
+# [rules.allowlist]
+# regexes = ['''sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx''']
+# paths = ['''tests/fixtures/.*''']

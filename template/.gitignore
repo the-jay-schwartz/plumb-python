@@ -20,3 +20,6 @@ lefthook-local.yml
 
 # Mutation testing session
 .cosmic-ray-session.sqlite
+
+# Generated report (regenerate with `just hotspots`)
+HOTSPOTS.md

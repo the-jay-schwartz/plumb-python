@@ -1,0 +1,64 @@
+"""Fail if any type annotation exceeds the configured nesting depth or length.
+
+Complex, deeply nested type annotations (Dict[str, List[Optional[Tuple[int, str]]]])
+are a common AI-generated-code smell: they pass the type checker while hiding the
+data's actual meaning. This script forces a named type instead.
+"""
+
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+
+MAX_DEPTH = {{ type_complexity_max_depth }}
+MAX_LENGTH = {{ type_complexity_max_length }}
+
+
+def annotation_depth(node: ast.AST) -> int:
+    if isinstance(node, ast.Subscript):
+        return 1 + annotation_depth(node.slice)
+    if isinstance(node, ast.Tuple):
+        return max((annotation_depth(e) for e in node.elts), default=0)
+    return 0
+
+
+def check_file(path: Path) -> list[str]:
+    tree = ast.parse(path.read_text(), filename=str(path))
+    problems: list[str] = []
+
+    for node in ast.walk(tree):
+        annotations: list[ast.AST] = []
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            annotations.extend(a.annotation for a in node.args.args if a.annotation)
+            if node.returns:
+                annotations.append(node.returns)
+        elif isinstance(node, ast.AnnAssign):
+            annotations.append(node.annotation)
+
+        for ann in annotations:
+            depth = annotation_depth(ann)
+            length = len(ast.unparse(ann))
+            if depth > MAX_DEPTH or length > MAX_LENGTH:
+                problems.append(
+                    f"{path}:{ann.lineno}: annotation too complex "
+                    f"(depth={depth}, length={length}, max depth={MAX_DEPTH}, "
+                    f"max length={MAX_LENGTH}) -> {ast.unparse(ann)}"
+                )
+    return problems
+
+
+def main() -> int:
+    problems = [p for path in Path("src").rglob("*.py") for p in check_file(path)]
+    for p in problems:
+        print(p)
+    if problems:
+        print(
+            f"\n{len(problems)} annotation(s) too complex. Extract a named type "
+            f"(TypedDict, type alias, dataclass) instead."
+        )
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

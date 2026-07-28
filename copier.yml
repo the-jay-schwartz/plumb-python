@@ -67,12 +67,33 @@ min_coverage:
   help: Minimum test coverage percent (CI fails below this)
   default: 80
 
+radon_max_absolute:
+  type: str
+  help: Xenon grade ceiling for any single function (A best, F worst)
+  default: "B"
+
+radon_max_average:
+  type: str
+  help: Xenon grade ceiling for the codebase average
+  default: "A"
+
+type_complexity_max_depth:
+  type: int
+  help: Max nesting depth allowed in a type annotation
+  default: 2
+
+type_complexity_max_length:
+  type: int
+  help: Max character length allowed in a type annotation
+  default: 40
+
 _message_after_copy: |
   Project generated. Next:
 
     cd {{ project_slug }}
     uv sync
     just check          # run the full floor locally
+    just init-whitelist  # one-time: generate the vulture allowlist
 
   Contributors who want commit-time hooks: lefthook install
   (You don't need to; CI runs the floor on every push.)

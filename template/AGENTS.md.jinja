@@ -2,21 +2,47 @@
 
 Single source of truth for humans and coding agents. Keep it short; link out for detail.
 
+## Enforcement principle
+
+Every behavioral rule in this file has a corresponding check — a hook, a CI
+step, or a skill — not just a sentence asking nicely. If you add a rule here
+that isn't config-enforced, add its enforcement in the same change.
+
 ## Stack
 - Python >= {{ python_version }}, managed with uv.
 - ruff (lint + format, includes the `S` security rules), pyright (types), pytest (tests).
 
 ## Commands
 - `just setup` installs dependencies (`uv sync`).
-- `just check` runs the full floor: lint, types, and tests with a {{ min_coverage }}% coverage gate. Run it before pushing.
+- `just check` runs the fast floor: lint, types, complexity, type-complexity, and tests with a {{ min_coverage }}% coverage gate. Run it before pushing.
 - `just fix` auto-fixes lint and formatting.
 - `just audit` scans dependencies for known CVEs (also runs in CI).
+- `just slop` checks for hallucinated / non-existent packages (also runs in CI).
 - `just mutate` runs mutation testing (cosmic-ray) to check the tests catch real bugs.
+- `just insights` runs periodic, non-blocking checks: hotspots, hotspot rigor, dead code, dependency hygiene. Not part of `check`; runs weekly in CI or on demand.
+
+## Hotspots
+Read `HOTSPOTS.md` before editing a file it lists. Files there are held to a
+stricter bar: every public function or class should have a docstring, and a
+corresponding test file should exist. `just hotspot-rigor` checks this in the
+weekly `insights` job — it's advisory, not a merge gate, so treat a finding as
+drift to fix, not a blocked build. Type annotations are already enforced
+everywhere via pyright — no separate rule needed for hotspot files
+specifically. Regenerate the report with `just hotspots` after structural
+changes.
+
+## Type annotations
+Prefer named types (`TypedDict`, a type alias) over deeply nested generics.
+`just type-complexity` enforces a nesting-depth and length ceiling — if you
+hit it, extract a named type instead of quieting the check.
 
 ## Conventions
 - Test-first. Add or update a test before changing behavior.
 - Keep public functions typed; pyright runs in CI and blocks merges.
 - Source lives in `src/{{ package_name }}/`; tests mirror it under `tests/`.
+- Never bypass a gitleaks finding. If it flags a real secret, rotate it; if
+  it's a false positive, add a documented allowlist entry to `.gitleaks.toml`
+  explaining why.
 
 ## Definition of done
 - `just check` passes locally and CI is green on the PR. CI is the gate, not a local run.

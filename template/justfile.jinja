@@ -7,8 +7,9 @@ default:
 setup:
     uv sync
 
-# Full floor: lint, types, tests with coverage gate. Run before pushing.
-check: lint types test
+# Fast floor: lint, types, complexity, type-complexity, tests with coverage gate.
+# Run before pushing. No network calls — CI mirrors this exactly via `just check`.
+check: lint types complexity type-complexity test
 
 # Lint + format check
 lint:
@@ -24,6 +25,19 @@ fix:
 types:
     uv run pyright
 
+# Cyclomatic complexity gate (xenon, wraps radon)
+complexity:
+    uv run xenon --max-absolute {{ radon_max_absolute }} --max-average {{ radon_max_average }} src
+
+# Type annotation nesting depth / length gate
+type-complexity:
+    uv run python scripts/check_type_complexity.py
+
+# Auto-fix + format a single file. Used by the Claude Code PostToolUse hook.
+format-quick FILE:
+    uv run ruff check --fix {% raw %}{{FILE}}{% endraw %}
+    uv run ruff format {% raw %}{{FILE}}{% endraw %}
+
 # Tests with coverage gate ({{ min_coverage }}%)
 test:
     uv run pytest
@@ -32,7 +46,6 @@ test:
 audit:
     uv run pip-audit
 
-
 # Mutation testing: are the tests strong enough to catch injected bugs?
 # (slower than the floor; run on core modules, not every push)
 mutate:
@@ -40,3 +53,31 @@ mutate:
     uv run cosmic-ray init cosmic-ray.toml .cosmic-ray-session.sqlite
     uv run cosmic-ray exec cosmic-ray.toml .cosmic-ray-session.sqlite
     uv run cr-report .cosmic-ray-session.sqlite
+
+# Periodic, non-blocking checks: hotspots, hotspot rigor, dead code, dependency
+# hygiene. Run on a schedule or on demand, not on every commit. CI mirrors
+# this via `just insights`.
+insights: hotspots hotspot-rigor dead-code deps
+
+# Regenerate HOTSPOTS.md (complexity x change frequency)
+hotspots:
+    uv run python scripts/hotspots.py
+
+# Enforce the stricter bar on hotspot files: mandatory docstrings, a
+# corresponding test file must exist. Depends on a fresh HOTSPOTS.md.
+hotspot-rigor: hotspots
+    uv run python scripts/check_hotspot_rigor.py
+
+# Find unreferenced functions, variables, and imports
+dead-code:
+    uv run vulture src vulture_whitelist.py
+
+# Check for missing or unused declared dependencies
+deps:
+    uv run deptry .
+
+# One-time / periodic: regenerate the vulture allowlist from the current codebase.
+# Review the diff before committing. The `-` ignores vulture's exit 3, which it
+# returns whenever it finds items to whitelist (i.e. the normal success case).
+init-whitelist:
+    -uv run vulture src --make-whitelist > vulture_whitelist.py
