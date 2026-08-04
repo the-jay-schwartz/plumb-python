@@ -74,6 +74,9 @@ license:
   default: "MIT"
   choices:
     - MIT
+    - Apache-2.0
+    - BSD-3-Clause
+    - ISC
     - none
 
 min_coverage:

@@ -25,8 +25,11 @@ jobs:
         python-version: ["3.11", "3.12", "3.13"]
         license: ["MIT"]
         include:
-          - python-version: "3.12"
-            license: "none" # guards the license=none rendering fix
+          # extra license variants (single python) guard license rendering
+          - { python-version: "3.12", license: "none" }
+          - { python-version: "3.12", license: "Apache-2.0" }
+          - { python-version: "3.12", license: "BSD-3-Clause" }
+          - { python-version: "3.12", license: "ISC" }
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -72,13 +75,20 @@ jobs:
       - name: Floor - insights
         working-directory: ${{ runner.temp }}/render
         run: just insights
-      - name: Assert license=none rendering
-        if: matrix.license == 'none'
+      - name: Assert license rendering
         working-directory: ${{ runner.temp }}/render
+        env:
+          LIC: ${{ matrix.license }}
         run: |
-          grep -qF 'All rights reserved.' README.md
-          ! grep -qxF 'none' README.md
-          ! grep -q '^license = ' pyproject.toml
+          if [ "$LIC" = none ]; then
+            grep -qF 'All rights reserved.' README.md
+            if grep -qxF 'none' README.md; then echo "bare 'none' license label leaked"; exit 1; fi
+            if grep -q '^license = ' pyproject.toml; then echo "license field present for license=none"; exit 1; fi
+          else
+            test -s LICENSE
+            grep -qF "license = \"$LIC\"" pyproject.toml
+            grep -qF "$LIC" README.md
+          fi
 
   guardrails-bite:
     runs-on: ubuntu-latest
