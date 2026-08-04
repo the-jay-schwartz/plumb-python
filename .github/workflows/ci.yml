@@ -118,6 +118,12 @@ jobs:
           git add -A
           git commit -q -m 'chore: initial render'
           uv sync
+      - name: Install gitleaks (so the bite script runs its scan, not skips)
+        run: |
+          VER=8.28.0
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" | tar -xz -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Assert every guardrail bites on a real violation
         run: sh .github/scripts/assert-guardrails-bite.sh "$RUNNER_TEMP/render"
 
@@ -138,3 +144,15 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Unit-test the enforcement scripts
         run: uvx pytest tests/ -q
+
+  # Single check for branch protection to require, so protection survives
+  # matrix changes. Green only if every job above succeeded.
+  ci-passed:
+    if: always()
+    needs: [render-and-floor, guardrails-bite, secrets, script-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any required job did not succeed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "all required jobs passed"
